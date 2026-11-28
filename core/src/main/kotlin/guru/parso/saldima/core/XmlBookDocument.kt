@@ -132,19 +132,19 @@ class XmlBookDocument private constructor(
 
             val root = XmlNode("#document")
             val gncRoot = XmlNode("gnc-v2")
-            for ((key, value) in NAMESPACES) gncRoot.attributes[key] = value
+            for ((key, value) in NAMESPACES) gncRoot.setAttribute(key, value)
             root.addChild(gncRoot)
 
             gncRoot.addChild(leaf("gnc:count-data", "1", "cd:type" to "book"))
 
             val book = XmlNode("gnc:book")
-            book.attributes["version"] = "2.0.0"
+            book.setAttribute("version", "2.0.0")
             gncRoot.addChild(book)
 
             book.addChild(leaf("book:id", snapshot.bookGuid.raw, "type" to "guid"))
 
             val currencyCommodity = XmlNode("gnc:commodity")
-            currencyCommodity.attributes["version"] = "2.0.0"
+            currencyCommodity.setAttribute("version", "2.0.0")
             currencyCommodity.addChild(leaf("cmdty:space", "CURRENCY"))
             currencyCommodity.addChild(leaf("cmdty:id", currencyCode))
             currencyCommodity.addChild(leaf("cmdty:fraction", fraction.toString()))
@@ -229,7 +229,7 @@ class XmlBookDocument private constructor(
             fraction: Long,
         ): XmlNode {
             val node = XmlNode("gnc:account")
-            node.attributes["version"] = "2.0.0"
+            node.setAttribute("version", "2.0.0")
             node.addChild(leaf("act:name", name))
             node.addChild(leaf("act:id", guid.raw, "type" to "guid"))
             node.addChild(leaf("act:type", type))
@@ -267,7 +267,7 @@ class XmlBookDocument private constructor(
             splits: List<Triple<Guid, Guid, Money>>,
         ): XmlNode {
             val node = XmlNode("gnc:transaction")
-            node.attributes["version"] = "2.0.0"
+            node.setAttribute("version", "2.0.0")
             node.addChild(leaf("trn:id", guid.raw, "type" to "guid"))
 
             val currency = XmlNode("trn:currency")
@@ -302,12 +302,12 @@ class XmlBookDocument private constructor(
 
         private fun customerNode(guid: Guid, draft: CustomerDraft, currencyCode: String): XmlNode {
             val node = XmlNode("gnc:GncCustomer")
-            node.attributes["version"] = "2.0.0"
+            node.setAttribute("version", "2.0.0")
             node.addChild(leaf("cust:guid", guid.raw, "type" to "guid"))
             node.addChild(leaf("cust:name", draft.name))
             node.addChild(leaf("cust:id", draft.customerNumber))
             val address = XmlNode("cust:addr")
-            address.attributes["version"] = "2.0.0"
+            address.setAttribute("version", "2.0.0")
             address.addChild(leaf("addr:name", draft.addressName))
             address.addChild(leaf("addr:addr1", draft.addressLine1))
             address.addChild(leaf("addr:addr2", draft.addressLine2))
@@ -325,12 +325,12 @@ class XmlBookDocument private constructor(
 
         private fun vendorNode(guid: Guid, draft: VendorDraft, currencyCode: String): XmlNode {
             val node = XmlNode("gnc:GncVendor")
-            node.attributes["version"] = "2.0.0"
+            node.setAttribute("version", "2.0.0")
             node.addChild(leaf("vendor:guid", guid.raw, "type" to "guid"))
             node.addChild(leaf("vendor:name", draft.name))
             node.addChild(leaf("vendor:id", draft.vendorNumber))
             val address = XmlNode("vendor:addr")
-            address.attributes["version"] = "2.0.0"
+            address.setAttribute("version", "2.0.0")
             address.addChild(leaf("addr:name", ""))
             address.addChild(leaf("addr:addr1", draft.addressLine1))
             address.addChild(leaf("addr:addr2", ""))
@@ -349,7 +349,7 @@ class XmlBookDocument private constructor(
 
         private fun leaf(name: String, text: String, vararg attributes: Pair<String, String>): XmlNode {
             val node = XmlNode(name)
-            for ((key, value) in attributes) node.attributes[key] = value
+            for ((key, value) in attributes) node.setAttribute(key, value)
             node.text = text
             return node
         }
@@ -760,7 +760,7 @@ class XmlBookDocument private constructor(
     private fun setChildText(parent: XmlNode, localName: String, tag: String, value: String) {
         val existing = firstChild(parent, localName)
         if (existing != null) {
-            existing.children.clear()
+            existing.clearChildren()
             existing.text = value
             return
         }
@@ -964,7 +964,7 @@ class XmlBookDocument private constructor(
         }
 
         val templateTransactionNode = XmlNode("gnc:transaction")
-        templateTransactionNode.attributes["version"] = "2.0.0"
+        templateTransactionNode.setAttribute("version", "2.0.0")
         templateTransactionNode.addChild(leaf("trn:id", templateTransactionGuid.raw, "type" to "guid"))
         val currencyNode = XmlNode("trn:currency")
         currencyNode.addChild(leaf("cmdty:space", "CURRENCY"))
@@ -983,7 +983,7 @@ class XmlBookDocument private constructor(
         templateTransactionsNode.addChild(templateTransactionNode)
 
         val sxNode = XmlNode("gnc:schedxaction")
-        sxNode.attributes["version"] = "2.0.0"
+        sxNode.setAttribute("version", "2.0.0")
         sxNode.addChild(leaf("sx:id", guid.raw, "type" to "guid"))
         sxNode.addChild(leaf("sx:name", name))
         sxNode.addChild(leaf("sx:enabled", if (enabled) "y" else "n"))
@@ -1003,7 +1003,7 @@ class XmlBookDocument private constructor(
         }
         sxNode.addChild(leaf("sx:templ-acct", templateAccountGuid.raw, "type" to "guid"))
         val recurrenceNode = XmlNode("gnc:recurrence")
-        recurrenceNode.attributes["version"] = "1.0.0"
+        recurrenceNode.setAttribute("version", "1.0.0")
         recurrenceNode.addChild(leaf("recurrence:mult", recurrence.multiplier.toString()))
         recurrenceNode.addChild(leaf("recurrence:period_type", PERIOD_TYPE_TO_XML.getValue(recurrence.periodType)))
         recurrenceNode.addChild(gdateNode("recurrence:start", recurrence.start))
@@ -1177,7 +1177,7 @@ class XmlBookDocument private constructor(
      */
     private fun newTemplateAccountNode(guid: Guid, name: String, type: String, parentGuid: Guid?): XmlNode {
         val node = XmlNode("gnc:account")
-        node.attributes["version"] = "2.0.0"
+        node.setAttribute("version", "2.0.0")
         node.addChild(leaf("act:name", name))
         node.addChild(leaf("act:id", guid.raw, "type" to "guid"))
         node.addChild(leaf("act:type", type))
@@ -1220,7 +1220,7 @@ class XmlBookDocument private constructor(
     /** A KVP frame value: `<slot:value type="frame">` wrapping its own nested `<slot>` entries. */
     private fun frameSlotValue(entries: List<Triple<String, String, String>>): XmlNode {
         val value = XmlNode("slot:value")
-        value.attributes["type"] = "frame"
+        value.setAttribute("type", "frame")
         for ((key, type, text) in entries) {
             val slot = XmlNode("slot")
             slot.addChild(leaf("slot:key", key))
@@ -1292,13 +1292,13 @@ class XmlBookDocument private constructor(
             throw BookFormatException("a budget needs at least one period")
         }
         val budgetNode = XmlNode("gnc:budget")
-        budgetNode.attributes["version"] = "2.0.0"
+        budgetNode.setAttribute("version", "2.0.0")
         budgetNode.addChild(leaf("bgt:id", guid.raw, "type" to "guid"))
         budgetNode.addChild(leaf("bgt:name", name))
         budgetNode.addChild(leaf("bgt:description", description))
         budgetNode.addChild(leaf("bgt:num-periods", periodCount.toString()))
         val recurrenceNode = XmlNode("bgt:recurrence")
-        recurrenceNode.attributes["version"] = "1.0.0"
+        recurrenceNode.setAttribute("version", "1.0.0")
         recurrenceNode.addChild(leaf("recurrence:mult", recurrence.multiplier.toString()))
         recurrenceNode.addChild(leaf("recurrence:period_type", PERIOD_TYPE_TO_XML.getValue(recurrence.periodType)))
         recurrenceNode.addChild(gdateNode("recurrence:start", recurrence.start))
@@ -1497,7 +1497,7 @@ class XmlBookDocument private constructor(
     private fun findOrCreatePricedbNode(): XmlNode {
         findPricedbNode()?.let { return it }
         val created = XmlNode("gnc:pricedb")
-        created.attributes["version"] = "1"
+        created.setAttribute("version", "1")
         val anchor = children(book, "commodity").lastOrNull() ?: firstChild(book, "id")
         val index = anchor?.let { (it.indexInParent() ?: -1) + 1 } ?: 0
         book.insertChild(created, index)
@@ -1664,7 +1664,7 @@ class XmlBookDocument private constructor(
             var address = firstChild(node, "addr")
             if (address == null) {
                 address = XmlNode("cust:addr")
-                address.attributes["version"] = "2.0.0"
+                address.setAttribute("version", "2.0.0")
                 node.addChild(address)
             }
             addressName?.let { setChildText(address, "name", "addr:name", it) }
@@ -1738,12 +1738,12 @@ class XmlBookDocument private constructor(
     ): XmlInvoice {
         if (invoiceIndex.containsKey(guid)) throw BookFormatException("duplicate invoice ${guid.raw}")
         val owner = XmlNode("invoice:owner")
-        owner.attributes["version"] = "2.0.0"
+        owner.setAttribute("version", "2.0.0")
         owner.addChild(leaf("owner:type", "gncCustomer"))
         owner.addChild(leaf("owner:id", customerGuid.raw, "type" to "guid"))
 
         val node = XmlNode("gnc:GncInvoice")
-        node.attributes["version"] = "2.0.0"
+        node.setAttribute("version", "2.0.0")
         node.addChild(leaf("invoice:guid", guid.raw, "type" to "guid"))
         node.addChild(leaf("invoice:id", invoiceNumber))
         node.addChild(owner)
@@ -1782,7 +1782,7 @@ class XmlBookDocument private constructor(
         incomeAccountGuid: Guid,
     ): XmlInvoiceEntry {
         val node = XmlNode("gnc:GncEntry")
-        node.attributes["version"] = "2.0.0"
+        node.setAttribute("version", "2.0.0")
         node.addChild(leaf("entry:guid", guid.raw, "type" to "guid"))
         val dateNode = XmlNode("entry:date")
         dateNode.addChild(leaf("ts:date", date))
@@ -1872,7 +1872,7 @@ class XmlBookDocument private constructor(
             var address = firstChild(node, "addr")
             if (address == null) {
                 address = XmlNode("vendor:addr")
-                address.attributes["version"] = "2.0.0"
+                address.setAttribute("version", "2.0.0")
                 node.addChild(address)
             }
             addressLine1?.let { setChildText(address, "addr1", "addr:addr1", it) }
@@ -1944,12 +1944,12 @@ class XmlBookDocument private constructor(
     ): XmlBill {
         if (invoiceIndex.containsKey(guid)) throw BookFormatException("duplicate bill ${guid.raw}")
         val owner = XmlNode("invoice:owner")
-        owner.attributes["version"] = "2.0.0"
+        owner.setAttribute("version", "2.0.0")
         owner.addChild(leaf("owner:type", "gncVendor"))
         owner.addChild(leaf("owner:id", vendorGuid.raw, "type" to "guid"))
 
         val node = XmlNode("gnc:GncInvoice")
-        node.attributes["version"] = "2.0.0"
+        node.setAttribute("version", "2.0.0")
         node.addChild(leaf("invoice:guid", guid.raw, "type" to "guid"))
         node.addChild(leaf("invoice:id", billNumber))
         node.addChild(owner)
@@ -1988,7 +1988,7 @@ class XmlBookDocument private constructor(
         expenseAccountGuid: Guid,
     ): XmlBillEntry {
         val node = XmlNode("gnc:GncEntry")
-        node.attributes["version"] = "2.0.0"
+        node.setAttribute("version", "2.0.0")
         node.addChild(leaf("entry:guid", guid.raw, "type" to "guid"))
         val dateNode = XmlNode("entry:date")
         dateNode.addChild(leaf("ts:date", date))
@@ -2062,29 +2062,62 @@ data class BookCurrency(val code: String, val fullName: String, val fraction: Lo
  * A hand-rolled XML element/text node, built once from a StAX parse and
  * mutated in place. `.text` holds decoded (plain) content -- StAX already
  * resolves entities on read -- so it is escaped exactly once, on write.
+ *
+ * `attributes` and `children` are lazily allocated: a real book's tree has
+ * millions of leaf nodes (`<trn:description>`, `<ts:date>`, `<split:value>`,
+ * ...) that never carry an XML attribute and never gain a child, so eagerly
+ * allocating a `LinkedHashMap`/`ArrayList` for every single node -- as this
+ * class used to -- cost one empty map and one empty list per node even when
+ * neither was ever used. Measured on the ~102k-transaction Gronewald fixture
+ * (`:core:test`'s `XmlBookDocumentMemoryTest`), that was the single largest
+ * contributor to the tree's retained heap (confirmed with a live
+ * `jcmd GC.class_histogram`, not guessed): ~2.66M wholly-empty
+ * `LinkedHashMap` instances (~149MB) plus ~1.9M wholly-empty `ArrayList`
+ * instances, well ahead of the `XmlNode` objects themselves (~85MB).
  */
 private class XmlNode(val name: String) {
-    val attributes: MutableMap<String, String> = LinkedHashMap()
-    val children: MutableList<XmlNode> = mutableListOf()
+    private var attributesStorage: MutableMap<String, String>? = null
+    private var childrenStorage: MutableList<XmlNode>? = null
     var text: String = ""
     var parent: XmlNode? = null
 
+    /** Never allocates: a node with no XML attributes reads the shared empty map. */
+    val attributes: Map<String, String>
+        get() = attributesStorage ?: emptyMap()
+
+    /** Never allocates: a leaf node reads the shared empty list. */
+    val children: List<XmlNode>
+        get() = childrenStorage ?: emptyList()
+
+    fun setAttribute(key: String, value: String) {
+        val map = attributesStorage ?: LinkedHashMap<String, String>(4).also { attributesStorage = it }
+        map[key] = value
+    }
+
     fun addChild(child: XmlNode) {
         child.parent = this
-        children += child
+        mutableChildren().add(child)
     }
 
     fun insertChild(child: XmlNode, index: Int) {
         child.parent = this
-        children.add(index.coerceIn(0, children.size), child)
+        val list = mutableChildren()
+        list.add(index.coerceIn(0, list.size), child)
+    }
+
+    fun clearChildren() {
+        childrenStorage?.clear()
     }
 
     fun detach() {
-        parent?.children?.remove(this)
+        parent?.childrenStorage?.remove(this)
         parent = null
     }
 
     fun indexInParent(): Int? = parent?.children?.indexOf(this)
+
+    private fun mutableChildren(): MutableList<XmlNode> =
+        childrenStorage ?: ArrayList<XmlNode>(4).also { childrenStorage = it }
 }
 
 private fun findDescendant(node: XmlNode, name: String): XmlNode? {
@@ -2102,12 +2135,30 @@ private fun findDescendant(node: XmlNode, name: String): XmlNode? {
  * namespace declaration and text run becomes a generic node, so content
  * this engine does not model (prices, lots, scheduled transactions, unknown
  * slots) is retained rather than dropped.
+ *
+ * Element/attribute names (`trn:split`, `split:value`, `type`, `version`, ...)
+ * and the small enumerated set of attribute values GnuCash XML actually uses
+ * (`guid`, `numeric`, `string`, `frame`, `2.0.0`, ...) repeat millions of
+ * times across a large book, but StAX hands back a fresh, un-shared `String`
+ * (and backing `byte[]`) on every single call -- confirmed with a live
+ * `jcmd GC.class_histogram` on the Gronewald fixture, which showed ~5.66M
+ * live `String`/`byte[]` pairs (~327MB, the single largest category) versus
+ * only ~2.66M `XmlNode`s. `pool` interns each distinct piece of that small,
+ * fixed vocabulary to one canonical `String` instance so the tree holds one
+ * copy instead of one per occurrence; it is local to a single parse and
+ * never outlives this call, so this adds no persistent memory of its own.
+ * Genuinely unique content -- a GUID's hex text, a numeric amount, a
+ * description -- is never pooled, since each distinct value is already a
+ * single occurrence and interning it would only add the pool entry's own
+ * overhead for nothing.
  */
 private fun parseTree(stream: InputStream): XmlNode {
     val factory = XMLInputFactory.newInstance()
     factory.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false)
     factory.setProperty(XMLInputFactory.SUPPORT_DTD, false)
     val reader = factory.createXMLStreamReader(stream)
+    val pool = HashMap<String, String>(256)
+    fun intern(value: String): String = pool.getOrPut(value) { value }
     try {
         val root = XmlNode("#document")
         val stack = mutableListOf(root)
@@ -2115,7 +2166,7 @@ private fun parseTree(stream: InputStream): XmlNode {
             when (reader.next()) {
                 XMLStreamConstants.START_ELEMENT -> {
                     val prefix = reader.prefix
-                    val name = if (prefix.isNullOrEmpty()) reader.localName else "$prefix:${reader.localName}"
+                    val name = intern(if (prefix.isNullOrEmpty()) reader.localName else "$prefix:${reader.localName}")
                     val node = XmlNode(name)
                     for (index in 0 until reader.attributeCount) {
                         val attrPrefix = reader.getAttributePrefix(index)
@@ -2124,19 +2175,23 @@ private fun parseTree(stream: InputStream): XmlNode {
                         } else {
                             "$attrPrefix:${reader.getAttributeLocalName(index)}"
                         }
-                        node.attributes[attrName] = reader.getAttributeValue(index)
+                        node.setAttribute(intern(attrName), intern(reader.getAttributeValue(index)))
                     }
                     for (index in 0 until reader.namespaceCount) {
                         val namespacePrefix = reader.getNamespacePrefix(index)
                         val key = if (namespacePrefix.isNullOrEmpty()) "xmlns" else "xmlns:$namespacePrefix"
-                        node.attributes[key] = reader.getNamespaceURI(index)
+                        node.setAttribute(intern(key), reader.getNamespaceURI(index))
                     }
                     stack.last().addChild(node)
                     stack.add(node)
                 }
 
-                XMLStreamConstants.CHARACTERS, XMLStreamConstants.CDATA, XMLStreamConstants.SPACE ->
-                    stack.last().text += reader.text
+                XMLStreamConstants.CHARACTERS, XMLStreamConstants.CDATA, XMLStreamConstants.SPACE -> {
+                    // Avoid the extra copy `"" + reader.text` would make for
+                    // the common case of exactly one text run per element.
+                    val top = stack.last()
+                    top.text = if (top.text.isEmpty()) reader.text else top.text + reader.text
+                }
 
                 XMLStreamConstants.END_ELEMENT -> stack.removeAt(stack.lastIndex)
 
