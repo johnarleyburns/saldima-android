@@ -65,6 +65,10 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("com.android.billingclient:billing:7.1.1")
+    // Apache-2.0. Android Keystore-backed EncryptedSharedPreferences --
+    // the first secure-storage usage anywhere in this app, used to store
+    // the SimpleFIN Access URL (bank-account linking) at rest.
+    implementation("androidx.security:security-crypto:1.1.0")
     // Apache-2.0; maintained Android port of Apache PDFBox. Used only for
     // PDF statement text extraction (StatementImport feature) -- the
     // platform's own android.graphics.pdf.PdfRenderer only rasterizes
