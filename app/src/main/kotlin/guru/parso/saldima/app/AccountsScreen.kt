@@ -313,11 +313,11 @@ private fun AddAccountDialog(
             Column {
                 OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Name") })
                 Spacer(Modifier.height(8.dp))
-                Button(onClick = { typeExpanded = true }) { Text("Type: ${type.name}") }
+                Button(onClick = { typeExpanded = true }) { Text("Type: ${type.displayName}") }
                 DropdownMenu(expanded = typeExpanded, onDismissRequest = { typeExpanded = false }) {
                     for (candidate in AccountType.entries) {
                         DropdownMenuItem(
-                            text = { Text(candidate.name) },
+                            text = { Text(candidate.displayName) },
                             onClick = { type = candidate; typeExpanded = false },
                         )
                     }
