@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,10 +76,17 @@ fun ImportStatementScreen(
     targetAccount: SnapshotAccount,
     onDone: () -> Unit,
     onCancel: () -> Unit,
+    /**
+     * Pre-parsed rows from a non-file source (SimpleFIN's "Sync now",
+     * `ImportSimplefin.kt`) -- lands on this same unmodified mapping/
+     * duplicate-preview/commit pipeline a file-based import already uses.
+     * `null` for the normal file-picker flow below.
+     */
+    initialResult: ImportResult? = null,
 ) {
     val context = LocalContext.current
     val clock = remember { SystemClock() }
-    var parsed by remember { mutableStateOf<ImportResult?>(null) }
+    var parsed by remember { mutableStateOf(initialResult) }
     var parseError by remember { mutableStateOf<String?>(null) }
     var excluded by remember { mutableStateOf<List<Boolean>>(emptyList()) }
     var includeAnyway by remember { mutableStateOf<List<Boolean>>(emptyList()) }
@@ -91,6 +99,15 @@ fun ImportStatementScreen(
         (snapshot?.accounts ?: emptyList())
             .filter { it.guid != targetAccount.guid && !it.placeholder && !it.hidden }
             .sortedBy { it.name.lowercase() }
+    }
+
+    LaunchedEffect(initialResult) {
+        val result = initialResult ?: return@LaunchedEffect
+        excluded = List(result.rows.size) { false }
+        includeAnyway = List(result.rows.size) { false }
+        val byName = eligibleAccounts.associateBy { it.name.trim().lowercase() }
+        categorySelections = importCategories(result.rows).associateWith { byName[it.lowercase()]?.guid }
+        defaultAccountGuid = null
     }
 
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->

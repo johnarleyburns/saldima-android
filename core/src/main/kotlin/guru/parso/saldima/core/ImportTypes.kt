@@ -6,7 +6,7 @@ package guru.parso.saldima.core
  * `packages/importers/src/types.ts` so QIF, OFX, CSV and the new PDF
  * heuristic all produce the same thing for `planImport`/`isLikelyDuplicate`.
  */
-enum class ImportSource { QIF, CSV, OFX, PDF }
+enum class ImportSource { QIF, CSV, OFX, PDF, API }
 
 data class ImportSplit(
     val category: String,
