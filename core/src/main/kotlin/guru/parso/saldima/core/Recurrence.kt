@@ -23,7 +23,7 @@ data class Recurrence(
     val weekendAdjust: WeekendAdjust = WeekendAdjust.NONE,
 )
 
-private data class DateParts(val y: Int, val m: Int, val d: Int)
+internal data class DateParts(val y: Int, val m: Int, val d: Int)
 
 private val ISO_DATE = Regex("^(\\d{4})-(\\d{2})-(\\d{2})$")
 
@@ -65,7 +65,7 @@ internal fun daysFromCivil(y: Int, m: Int, d: Int): Long {
 }
 
 /** The inverse of `daysFromCivil`. */
-private fun civilFromDays(daysSinceEpoch: Long): DateParts {
+internal fun civilFromDays(daysSinceEpoch: Long): DateParts {
     val z = daysSinceEpoch + 719468L
     val era = Math.floorDiv(if (z >= 0) z else z - 146096L, 146097L)
     val doe = z - era * 146097L
@@ -79,6 +79,16 @@ private fun civilFromDays(daysSinceEpoch: Long): DateParts {
     val d = doy - Math.floorDiv(153L * mp + 2, 5L) + 1
     val m = mp + (if (mp < 10) 3 else -9)
     return DateParts((if (m <= 2) y + 1 else y).toInt(), m.toInt(), d.toInt())
+}
+
+/**
+ * `YYYY-MM-DD` for the UTC calendar day containing a Unix-epoch-seconds
+ * instant (SimpleFIN's `posted` field) -- reuses [civilFromDays] rather
+ * than `java.time`, matching this module's determinism convention.
+ */
+fun isoDateFromEpochSeconds(epochSeconds: Long): String {
+    val parts = civilFromDays(Math.floorDiv(epochSeconds, 86_400L))
+    return "%04d-%02d-%02d".format(parts.y, parts.m, parts.d)
 }
 
 /** `0` Sunday .. `6` Saturday. */

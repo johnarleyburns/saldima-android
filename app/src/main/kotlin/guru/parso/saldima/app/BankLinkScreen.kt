@@ -25,9 +25,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import guru.parso.saldima.core.Guid
+import guru.parso.saldima.core.ImportResult
 import guru.parso.saldima.core.SimplefinAccount
 import guru.parso.saldima.core.SnapshotAccount
+import guru.parso.saldima.core.mapSimplefinToImportRows
 import guru.parso.saldima.core.parseSimplefinAccountsResponse
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -39,9 +43,13 @@ import java.util.UUID
  * linking) -- the first list-style section in Settings. Bank accounts
  * only this round (no credit-card linking: SimpleFIN's own protocol has
  * no account-type field at all, and the owner's call was bank accounts
- * only regardless). Sync is always a manual, user-tapped action ("Sync
- * now" lands in a follow-up change alongside `ImportStatementScreen`); this
- * section only covers linking and unlinking.
+ * only regardless). Sync is always a manual, user-tapped action -- "Sync
+ * now" fetches that one connection's accounts (real HTTP, off the main
+ * thread) only while the user is tapping it, maps the linked account's
+ * transactions to `ImportRow`s (`ImportSimplefin.kt`), and lands on the
+ * same unmodified `ImportStatementScreen` mapping/duplicate-preview/commit
+ * pipeline a file-based import already uses. Never scheduled, never
+ * automatic -- this app still has no `WorkManager` anywhere.
  */
 @Composable
 fun BankLinkSection(
@@ -51,9 +59,12 @@ fun BankLinkSection(
     bankLinkService: BankLinkService,
 ) {
     val clock = remember { SystemClock() }
+    val scope = rememberCoroutineScope()
     var links by remember { mutableStateOf(linkStore.links()) }
     var showLinkFlow by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var syncingLinkId by remember { mutableStateOf<String?>(null) }
+    var syncReady by remember { mutableStateOf<Pair<BankLink, ImportResult>?>(null) }
 
     val snapshot = repository.snapshot
     val bankAccounts = remember(snapshot) {
@@ -83,15 +94,41 @@ fun BankLinkSection(
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
-                TextButton(onClick = {
-                    linkStore.removeLink(link.id)
-                    val stillUsed = linkStore.links().any { it.connectionId == link.connectionId }
-                    if (!stillUsed) {
-                        tokenStore.remove(link.connectionId)
-                        linkStore.removeConnection(link.connectionId)
-                    }
-                    links = linkStore.links()
-                }) { Text("Unlink") }
+                TextButton(
+                    enabled = syncingLinkId == null,
+                    onClick = {
+                        error = null
+                        syncingLinkId = link.id
+                        scope.launch {
+                            try {
+                                val accessUrl = tokenStore.get(link.connectionId)
+                                    ?: throw BankLinkException("This connection's credential is missing; unlink and link again.")
+                                val accounts = withContext(Dispatchers.IO) {
+                                    parseSimplefinAccountsResponse(bankLinkService.fetchAccountsJson(accessUrl))
+                                }
+                                val account = accounts.firstOrNull { it.id == link.simplefinAccountId }
+                                    ?: throw BankLinkException("SimpleFIN no longer lists that account.")
+                                syncReady = link to mapSimplefinToImportRows(account)
+                            } catch (failure: Exception) {
+                                error = failure.message ?: "Could not sync that account."
+                            } finally {
+                                syncingLinkId = null
+                            }
+                        }
+                    },
+                ) { Text(if (syncingLinkId == link.id) "Syncing…" else "Sync now") }
+                TextButton(
+                    enabled = syncingLinkId == null,
+                    onClick = {
+                        linkStore.removeLink(link.id)
+                        val stillUsed = linkStore.links().any { it.connectionId == link.connectionId }
+                        if (!stillUsed) {
+                            tokenStore.remove(link.connectionId)
+                            linkStore.removeConnection(link.connectionId)
+                        }
+                        links = linkStore.links()
+                    },
+                ) { Text("Unlink") }
             }
             HorizontalDivider()
         }
@@ -132,6 +169,28 @@ fun BankLinkSection(
             },
             onError = { error = it; showLinkFlow = false },
         )
+    }
+
+    syncReady?.let { (link, result) ->
+        val targetAccount = (snapshot?.accounts ?: emptyList()).firstOrNull { it.guid.raw == link.targetAccountGuid }
+        if (targetAccount == null) {
+            syncReady = null
+            error = "That linked account no longer exists in this book."
+        } else {
+            Dialog(onDismissRequest = { syncReady = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+                ImportStatementScreen(
+                    repository = repository,
+                    targetAccount = targetAccount,
+                    initialResult = result,
+                    onDone = {
+                        linkStore.updateLastSynced(link.id, clock.todayIso())
+                        links = linkStore.links()
+                        syncReady = null
+                    },
+                    onCancel = { syncReady = null },
+                )
+            }
+        }
     }
 }
 

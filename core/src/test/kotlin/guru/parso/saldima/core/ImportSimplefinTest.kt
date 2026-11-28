@@ -61,4 +61,48 @@ class ImportSimplefinTest {
     fun `rejects unparseable JSON with a clear message`() {
         assertFailsWith<SimplefinResponseException> { parseSimplefinAccountsResponse("not json at all") }
     }
+
+    @Test
+    fun `maps a clean account's transactions to ImportRows`() {
+        val account = parseSimplefinAccountsResponse(ACCOUNTS_JSON)[0]
+        val result = mapSimplefinToImportRows(account)
+        assertEquals(ImportSource.API, result.source)
+        // Only 2 of the 3 transactions: the third is still pending (posted == 0) and is skipped.
+        assertEquals(2, result.rows.size)
+    }
+
+    @Test
+    fun `skips pending transactions without flipping amount signs`() {
+        val account = parseSimplefinAccountsResponse(ACCOUNTS_JSON)[0]
+        val rows = mapSimplefinToImportRows(account).rows
+        assertEquals(listOf("-45.67", "1500.00"), rows.map { it.amount.formatted(100) })
+        assertEquals("2023-11-14", rows[0].date)
+        assertEquals("Grocery Mart", rows[0].payee)
+        assertEquals("", rows[0].memo)
+        assertEquals("TXN-1", rows[0].reference)
+        assertEquals("", rows[0].category)
+    }
+
+    @Test
+    fun `an account with only pending transactions maps to zero rows`() {
+        val account = SimplefinAccount(
+            id = "ACT-003",
+            name = "New account",
+            transactions = listOf(SimplefinTransaction("TXN-9", 0L, "-1.00", "Pending only")),
+        )
+        val result = mapSimplefinToImportRows(account)
+        assertEquals(0, result.rows.size)
+    }
+
+    @Test
+    fun `warns on and skips a transaction with an unparseable amount`() {
+        val account = SimplefinAccount(
+            id = "ACT-004",
+            name = "Weird account",
+            transactions = listOf(SimplefinTransaction("TXN-10", 1700000000L, "not-a-number", "Mystery")),
+        )
+        val result = mapSimplefinToImportRows(account)
+        assertEquals(0, result.rows.size)
+        assertEquals(1, result.warnings.size)
+    }
 }

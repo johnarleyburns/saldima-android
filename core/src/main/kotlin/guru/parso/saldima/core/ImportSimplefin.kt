@@ -60,3 +60,41 @@ fun parseSimplefinAccountsResponse(json: String): List<SimplefinAccount> {
         SimplefinAccount(id = id, name = name, transactions = transactions)
     }
 }
+
+/**
+ * Maps one SimpleFIN account's transactions to `ImportRow`s, landing on
+ * the same `ImportStatementScreen` mapping/duplicate-preview/commit
+ * pipeline a file-based import already uses. Per the shared mapping spec
+ * (identical on web/iOS/Android):
+ * - `date`: `posted` (skip entirely if still pending, i.e. `posted == 0`).
+ * - `amount`: SimpleFIN's signed decimal string parsed directly, no sign
+ *   flip -- "positive = deposit" already matches `ImportRow.amount`'s own
+ *   convention.
+ * - `payee`: `description`; `memo`: empty (SimpleFIN has no memo field).
+ * - `reference`: the SimpleFIN transaction id.
+ * - `category`/`splits`: empty, same as every other import source.
+ */
+fun mapSimplefinToImportRows(account: SimplefinAccount): ImportResult {
+    val rows = mutableListOf<ImportRow>()
+    val warnings = mutableListOf<String>()
+    for (transaction in account.transactions) {
+        if (transaction.posted == 0L) continue
+        val amount = parseImportAmount(transaction.amount)
+        if (amount == null) {
+            warnings.add("transaction ${transaction.id}: skipped (invalid amount)")
+            continue
+        }
+        rows.add(
+            ImportRow(
+                date = isoDateFromEpochSeconds(transaction.posted),
+                amount = amount,
+                payee = transaction.description,
+                memo = "",
+                reference = transaction.id,
+                category = "",
+                splits = emptyList(),
+            ),
+        )
+    }
+    return ImportResult(ImportSource.API, rows, warnings)
+}
