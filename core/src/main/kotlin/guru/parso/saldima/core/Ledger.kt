@@ -2,7 +2,50 @@
 package guru.parso.saldima.core
 
 enum class AccountType {
-    ASSET, BANK, CASH, CREDIT, LIABILITY, INCOME, EXPENSE, EQUITY, RECEIVABLE, PAYABLE
+    ASSET, BANK, CASH, CREDIT, LIABILITY, INCOME, EXPENSE, EQUITY, RECEIVABLE, PAYABLE;
+
+    /**
+     * The user-facing label desktop GnuCash shows for this account type
+     * (`xaccAccountGetTypeStr` / `account_type_name` in
+     * `libgnucash/engine/Account.cpp`). The stored type code (this enum's
+     * [name]) never changes; only this presentation string does.
+     */
+    val displayName: String get() = displayNameForRawValue(name)
+
+    companion object {
+        /**
+         * Desktop GnuCash's `account_type_name` lookup table, verbatim.
+         * Keyed by raw GnuCash account-type code rather than [AccountType]
+         * so it also covers codes this app doesn't model as its own enum
+         * case (e.g. `STOCK`, `MUTUAL`, `CURRENCY`, `TRADING`, `ROOT`),
+         * which [SnapshotAccount.type] can carry straight from a book's XML.
+         */
+        private val LABELS_BY_RAW_VALUE = mapOf(
+            "BANK" to "Bank",
+            "CASH" to "Cash",
+            "ASSET" to "Asset",
+            "CREDIT" to "Credit Card",
+            "LIABILITY" to "Liability",
+            "STOCK" to "Stock",
+            "MUTUAL" to "Mutual Fund",
+            "CURRENCY" to "Currency",
+            "INCOME" to "Income",
+            "EXPENSE" to "Expense",
+            "EQUITY" to "Equity",
+            "RECEIVABLE" to "A/Receivable",
+            "PAYABLE" to "A/Payable",
+            "TRADING" to "Trading",
+            "ROOT" to "Root",
+        )
+
+        /**
+         * Maps a raw account-type code to desktop GnuCash's own display
+         * label. An unrecognized code (a future type, or a typo in a hand
+         * edited file) falls back to itself rather than crashing, so
+         * rendering never breaks.
+         */
+        fun displayNameForRawValue(rawValue: String): String = LABELS_BY_RAW_VALUE[rawValue] ?: rawValue
+    }
 }
 
 data class LedgerAccount(
