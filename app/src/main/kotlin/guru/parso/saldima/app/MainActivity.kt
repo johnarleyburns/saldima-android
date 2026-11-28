@@ -100,6 +100,9 @@ private fun SettingsScreen(
     val context = LocalContext.current
     val store = remember { SupporterStore(activity) }
     var supporter by remember { mutableStateOf(store.isSupporter) }
+    val bankLinkTokenStore = remember { EncryptedBankLinkTokenStore(context.applicationContext) }
+    val bankLinkStore = remember { SharedPreferencesBankLinkStore(context.applicationContext) }
+    val bankLinkService = remember { HttpBankLinkService() }
     val exporter = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/gzip")
     ) { uri ->
@@ -133,6 +136,13 @@ private fun SettingsScreen(
         Text(
             "Gzip XML with the same accounts and postings; GnuCash opens it directly.",
             style = MaterialTheme.typography.bodySmall,
+        )
+        Spacer(Modifier.height(24.dp))
+        BankLinkSection(
+            repository = repository,
+            tokenStore = bankLinkTokenStore,
+            linkStore = bankLinkStore,
+            bankLinkService = bankLinkService,
         )
         Spacer(Modifier.height(24.dp))
         Text(
