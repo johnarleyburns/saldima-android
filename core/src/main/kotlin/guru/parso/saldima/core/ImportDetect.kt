@@ -3,9 +3,8 @@ package guru.parso.saldima.core
 
 /**
  * Ported from the web track's `packages/importers/src/detect.ts`. PDF is
- * not covered here: a PDF is never read as a text statement by extension
- * sniffing, it goes through `parsePdfStatementText` once its text has been
- * extracted (`ImportPdf.kt`).
+ * not covered here: PDFs are a Reconcile-screen viewing feature, not a
+ * statement import format (see `ReconcileScreen.kt`).
  */
 fun detectImportSource(fileName: String, text: String): ImportSource {
     val head = text.take(4096)

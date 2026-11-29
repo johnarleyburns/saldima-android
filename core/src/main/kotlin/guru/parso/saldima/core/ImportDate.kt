@@ -5,8 +5,7 @@ package guru.parso.saldima.core
  * Ported from the web track's `packages/importers/src/date.ts`. Bank
  * exports are not ISO: supports ISO, US and European slash/dash dates (the
  * first component above 12 disambiguates day-first), OFX timestamps, and
- * two-digit years. `isoOrNull`/`fullYear` are reused by the PDF
- * line-parsing heuristic (`ImportPdf.kt`) so both share one validator.
+ * two-digit years.
  */
 
 private val ISO_DATE_RE = Regex("^(\\d{4})-(\\d{1,2})-(\\d{1,2})$")

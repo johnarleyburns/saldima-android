@@ -43,18 +43,20 @@ import guru.parso.saldima.core.SnapshotAccount
 import guru.parso.saldima.core.categoryKey
 import guru.parso.saldima.core.isLikelyDuplicate
 import guru.parso.saldima.core.parseImportFile
-import guru.parso.saldima.core.parsePdfStatementText
 import guru.parso.saldima.core.planImport
 
 /**
- * Statement importer (issue #56): pick a QIF/OFX/CSV/PDF file, parse it,
- * map categories to accounts, flag possible duplicates, then post one
- * balanced transaction per included row via the ported `planImport`. This
- * mirrors the web track's `importTransactionsPage` -> `uploadTransactions`
- * -> `importMappingPage` -> `commitTransactions` flow conceptually, adapted
- * to this app's existing Compose idiom (one screen, not four routes), plus
- * a per-row exclude checkbox on every row (not just duplicates) since PDF
- * parsing confidence is lower than a real QIF/OFX/CSV file.
+ * Statement importer (issue #56): pick a QIF/OFX/CSV file, parse it, map
+ * categories to accounts, flag possible duplicates, then post one balanced
+ * transaction per included row via the ported `planImport`. This mirrors
+ * the web track's `importTransactionsPage` -> `uploadTransactions` ->
+ * `importMappingPage` -> `commitTransactions` flow conceptually, adapted to
+ * this app's existing Compose idiom (one screen, not four routes), plus a
+ * per-row exclude checkbox on every row (not just duplicates).
+ *
+ * PDFs never reach this screen: viewing a PDF statement and entering its
+ * transactions by hand is a Reconcile-screen feature instead (see
+ * `ReconcileScreen.kt`), not an import-batch format.
  */
 
 private fun importCategories(rows: List<ImportRow>): List<String> {
@@ -85,7 +87,6 @@ fun ImportStatementScreen(
     initialResult: ImportResult? = null,
 ) {
     val context = LocalContext.current
-    val clock = remember { SystemClock() }
     var parsed by remember { mutableStateOf(initialResult) }
     var parseError by remember { mutableStateOf<String?>(null) }
     var excluded by remember { mutableStateOf<List<Boolean>>(emptyList()) }
@@ -116,16 +117,9 @@ fun ImportStatementScreen(
         commitError = null
         try {
             val fileName = (uri.lastPathSegment ?: "statement").substringAfterLast('/')
-            val isPdf = fileName.lowercase().endsWith(".pdf") ||
-                context.contentResolver.getType(uri) == "application/pdf"
-            val result = if (isPdf) {
-                val text = extractPdfText(context, uri)
-                parsePdfStatementText(text, clock.todayIso().take(4).toInt())
-            } else {
-                val text = context.contentResolver.openInputStream(uri)?.bufferedReader()?.readText()
-                    ?: throw ImportFormatException("Could not read that file.")
-                parseImportFile(fileName, text)
-            }
+            val text = context.contentResolver.openInputStream(uri)?.bufferedReader()?.readText()
+                ?: throw ImportFormatException("Could not read that file.")
+            val result = parseImportFile(fileName, text)
             parsed = result
             excluded = List(result.rows.size) { false }
             includeAnyway = List(result.rows.size) { false }
@@ -165,7 +159,7 @@ fun ImportStatementScreen(
         val currentResult = parsed
         if (currentResult == null) {
             Text(
-                "Choose a QIF, OFX, CSV or PDF statement file. Nothing is posted until you map categories and confirm below.",
+                "Choose a QIF, OFX or CSV statement file. Nothing is posted until you map categories and confirm below.",
                 style = MaterialTheme.typography.bodyMedium,
             )
             parseError?.let {

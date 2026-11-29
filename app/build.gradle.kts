@@ -69,10 +69,5 @@ dependencies {
     // the first secure-storage usage anywhere in this app, used to store
     // the SimpleFIN Access URL (bank-account linking) at rest.
     implementation("androidx.security:security-crypto:1.1.0")
-    // Apache-2.0; maintained Android port of Apache PDFBox. Used only for
-    // PDF statement text extraction (StatementImport feature) -- the
-    // platform's own android.graphics.pdf.PdfRenderer only rasterizes
-    // pages, it has no text-extraction API.
-    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
