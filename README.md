@@ -2,6 +2,12 @@
 
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 
+# ⚠️ DEPRECATED
+
+**This track (Android) is deprecated as of 2026-12-02.** Development focus
+has moved to the iOS track. See `johnarleyburns/saldima-ios` for current,
+active development.
+
 Saldima is a standalone, GnuCash-compatible book for Android. No Saldima
 account, subscription or network is required. Linking to a hosted Saldima book
 is optional and removable.
